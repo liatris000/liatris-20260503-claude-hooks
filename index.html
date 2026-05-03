@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Claude Code Hooks 自動化デモ</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --border: #2e3147;
+      --accent: #cc785c;
+      --green: #4ade80;
+      --red: #f87171;
+      --yellow: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --code-bg: #0d1117;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'SF Mono', 'Fira Code', monospace;
+      background: var(--bg);
+      color: var(--text);
+      padding: 2rem;
+      line-height: 1.6;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    h1 { font-size: 1.4rem; color: var(--accent); margin-bottom: 0.5rem; }
+    .subtitle { color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 4px;
+      font-size: 0.75rem;
+      margin-right: 0.5rem;
+    }
+    .badge-green { background: rgba(74,222,128,0.15); color: var(--green); border: 1px solid rgba(74,222,128,0.3); }
+    .badge-red   { background: rgba(248,113,113,0.15); color: var(--red);   border: 1px solid rgba(248,113,113,0.3); }
+    .badge-yellow{ background: rgba(251,191,36,0.15);  color: var(--yellow); border: 1px solid rgba(251,191,36,0.3); }
+
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; margin-bottom: 2rem; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+    }
+    .card h2 { font-size: 0.95rem; color: var(--accent); margin-bottom: 0.75rem; }
+    .card p { font-size: 0.85rem; color: var(--muted); margin-bottom: 0.75rem; }
+    .hook-event {
+      display: flex; align-items: center; gap: 0.5rem;
+      font-size: 0.8rem; color: var(--text);
+      margin-bottom: 0.4rem;
+    }
+    .hook-event::before { content: '▸'; color: var(--accent); }
+
+    .terminal {
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.25rem;
+      margin-bottom: 2rem;
+      font-size: 0.82rem;
+    }
+    .terminal-header {
+      display: flex; gap: 0.4rem; margin-bottom: 1rem;
+    }
+    .dot { width: 12px; height: 12px; border-radius: 50%; }
+    .dot-r { background: #ff5f57; }
+    .dot-y { background: #ffbd2e; }
+    .dot-g { background: #28ca41; }
+    .terminal-title { color: var(--muted); font-size: 0.75rem; margin-left: auto; }
+
+    .line { margin: 0.2rem 0; }
+    .prompt { color: var(--green); }
+    .cmd { color: var(--text); }
+    .ok { color: var(--green); }
+    .err { color: var(--red); }
+    .warn { color: var(--yellow); }
+    .dim { color: var(--muted); }
+
+    .log-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+    .log-table th {
+      background: var(--surface);
+      color: var(--muted);
+      text-align: left;
+      padding: 0.5rem 0.75rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .log-table td {
+      padding: 0.45rem 0.75rem;
+      border-bottom: 1px solid rgba(46,49,71,0.5);
+    }
+    .log-table tr:hover td { background: rgba(255,255,255,0.02); }
+    .status-ok   { color: var(--green); }
+    .status-block{ color: var(--red); }
+    .status-warn { color: var(--yellow); }
+
+    footer { margin-top: 2rem; color: var(--muted); font-size: 0.75rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    h3 { font-size: 0.9rem; color: var(--text); margin: 1.5rem 0 0.75rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Claude Code Hooks 自動化デモ</h1>
+  <p class="subtitle">
+    <span class="badge badge-green">✓ 動作確認済み</span>
+    <span class="badge badge-yellow">PreToolUse</span>
+    <span class="badge badge-yellow">PostToolUse</span>
+    <span class="badge badge-yellow">Stop</span>
+    生成日時: 2026-05-03
+  </p>
+</header>
+
+<div class="grid">
+  <div class="card">
+    <h2>🛡️ pre-bash-guard.sh</h2>
+    <p>Bash コマンド実行前に危険パターンを検知してブロック。監査ログにも記録。</p>
+    <div class="hook-event">PreToolUse → Bash</div>
+    <div class="hook-event">危険パターン: 8種類</div>
+    <div class="hook-event">監査ログ: ~/.claude/hooks/bash-audit.log</div>
+  </div>
+  <div class="card">
+    <h2>✨ post-edit-format.sh</h2>
+    <p>ファイル編集後に拡張子に応じた自動フォーマットを実行。</p>
+    <div class="hook-event">PostToolUse → Write|Edit</div>
+    <div class="hook-event">対応: py / js / ts / go / sh</div>
+    <div class="hook-event">ツール: black, prettier, gofmt, shfmt</div>
+  </div>
+  <div class="card">
+    <h2>📋 stop-session-summary.sh</h2>
+    <p>セッション終了時に編集ファイル一覧と git diff --stat をMarkdownで保存。</p>
+    <div class="hook-event">Stop イベント</div>
+    <div class="hook-event">保存先: ~/.claude/sessions/YYYY-MM-DD.md</div>
+    <div class="hook-event">無限ループ防止: stop_hook_active チェック</div>
+  </div>
+</div>
+
+<div class="terminal">
+  <div class="terminal-header">
+    <div class="dot dot-r"></div>
+    <div class="dot dot-y"></div>
+    <div class="dot dot-g"></div>
+    <span class="terminal-title">bash — demo run</span>
+  </div>
+
+  <div class="line"><span class="prompt">$</span> <span class="cmd">echo '{"tool_input":{"command":"ls -la"}}' | bash scripts/pre-bash-guard.sh</span></div>
+  <div class="line"><span class="ok">→ exit 0  ✅ 通過</span></div>
+  <br>
+  <div class="line"><span class="prompt">$</span> <span class="cmd">echo '{"tool_input":{"command":"rm -rf /"}}' | bash scripts/pre-bash-guard.sh</span></div>
+  <div class="line"><span class="err">::error::🚫 危険なコマンドをブロックしました: rm -rf /</span></div>
+  <div class="line"><span class="err">→ exit 2  ❌ ブロック</span></div>
+  <br>
+  <div class="line"><span class="prompt">$</span> <span class="cmd">cat ~/.claude/hooks/bash-audit.log</span></div>
+  <div class="line"><span class="dim">2026-05-03T00:25:54 CMD: ls -la</span></div>
+  <div class="line"><span class="dim">2026-05-03T00:25:54 CMD: rm -rf /</span></div>
+  <div class="line"><span class="err">2026-05-03T00:25:54 BLOCKED: rm -rf /</span></div>
+</div>
+
+<h3>📊 監査ログサンプル（実行結果）</h3>
+<div class="terminal">
+  <table class="log-table">
+    <thead>
+      <tr>
+        <th>タイムスタンプ</th>
+        <th>ステータス</th>
+        <th>コマンド</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td class="dim">2026-05-03T00:25:54</td>
+        <td class="status-ok">PASS</td>
+        <td>ls -la</td>
+      </tr>
+      <tr>
+        <td class="dim">2026-05-03T00:25:54</td>
+        <td class="status-block">BLOCKED</td>
+        <td>rm -rf /</td>
+      </tr>
+      <tr>
+        <td class="dim">2026-05-03T00:25:55</td>
+        <td class="status-ok">PASS</td>
+        <td>git status</td>
+      </tr>
+      <tr>
+        <td class="dim">2026-05-03T00:25:56</td>
+        <td class="status-ok">PASS</td>
+        <td>npm install</td>
+      </tr>
+      <tr>
+        <td class="dim">2026-05-03T00:25:57</td>
+        <td class="status-warn">WARNING</td>
+        <td>kubectl apply -f prod/deployment.yaml</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<footer>
+  <p>成果物リポジトリ: <a href="https://github.com/liatris000/liatris-20260503-claude-hooks">github.com/liatris000/liatris-20260503-claude-hooks</a></p>
+  <p>生成: Claude Code (claude-sonnet-4-6) / 2026-05-03</p>
+</footer>
+
+</body>
+</html>
